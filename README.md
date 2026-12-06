@@ -1,5 +1,7 @@
 # FileProcessingBenchmark
 
+> **Dataset download:** [Download the benchmark dataset from Google Drive](https://drive.google.com/drive/folders/1CitGNiKONyHHqsAiahMkCNxHqmnRgFhu?usp=sharing). Download the files and place exactly 10 regular files directly inside the `dataset/` directory before running the application. The program does not download the dataset automatically.
+
 A Java console application that benchmarks sequential and multithreaded file processing. The project processes exactly ten files in a dataset directory, compares line/word/character statistics, computes SHA-256 hashes, and measures execution time and speedup across several thread configurations.
 
 ## Project Overview
@@ -162,30 +164,15 @@ git clone https://github.com/baselshab/FileProcessingBenchmark.git
 cd FileProcessingBenchmark
 ```
 
-### 2. Create the Dataset
+### 2. Download and Prepare the Dataset
 
-The default dataset directory is `dataset/`. Create it and place exactly ten files inside it:
-
-```bash
-mkdir dataset
-```
-
-For example, on Linux or macOS:
+Download the dataset from [the Google Drive folder](https://drive.google.com/drive/folders/1CitGNiKONyHHqsAiahMkCNxHqmnRgFhu?usp=sharing). Create the default `dataset/` directory if needed, then extract or copy exactly ten regular files directly into it:
 
 ```bash
-for i in {1..10}; do printf 'sample line %d\nsecond line %d\n' "$i" "$i" > "dataset/file$i.txt"; done
+mkdir -p dataset
 ```
 
-On Windows PowerShell:
-
-```powershell
-New-Item -ItemType Directory -Path dataset -Force
-1..10 | ForEach-Object {
-    "sample line $_`nsecond line $_" | Set-Content "dataset/file$_.txt"
-}
-```
-
-The `.gitignore` file ignores `/dataset/`, so locally created datasets are not committed.
+The application does not fetch files from Google Drive itself. The `.gitignore` file ignores `/dataset/`, so the data remains local and is not committed to the repository.
 
 ### 3. Build the Project
 
