@@ -1,4 +1,3 @@
-
 package com.mycompany.fileprocessingbenchmark;
 
 import java.io.IOException;
@@ -10,12 +9,10 @@ import java.util.Scanner;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-
 /**
  * Entry point: validates the dataset once, then shows the menu.
  *
- * Usage: java Main [datasetDirectory]
- * Default directory: "dataset"
+ * Usage: java Main [datasetDirectory] Default directory: "dataset"
  */
 public class FileProcessingBenchmark {
 
@@ -26,6 +23,7 @@ public class FileProcessingBenchmark {
      * Small functional interface so every menu action shares one error handler.
      */
     private interface Action {
+
         void run() throws IOException, InterruptedException;
     }
 
@@ -38,7 +36,7 @@ public class FileProcessingBenchmark {
     }
 
     public static void main(String[] args) {
-System.out.println("Program Started!");
+        System.out.println("Program Started!");
         Path datasetDir = Paths.get(
                 args.length > 0 ? args[0] : DEFAULT_DATASET_DIR
         );
@@ -68,8 +66,8 @@ System.out.println("Program Started!");
         }
 
         // Create application and show menu
-        FileProcessingBenchmark app =
-        new FileProcessingBenchmark(files);
+        FileProcessingBenchmark app
+                = new FileProcessingBenchmark(files);
         app.showMenu(datasetDir);
     }
 
@@ -163,7 +161,7 @@ System.out.println("Program Started!");
             throws IOException, InterruptedException {
 
         partABaseline = new PartA_Sequential(files).run();
-     
+
     }
 
     private void runPartB()
@@ -193,8 +191,8 @@ System.out.println("Program Started!");
     }
 
     /**
-     * Central exception handling:
-     * file problems, interruption and validation failures.
+     * Central exception handling: file problems, interruption and validation
+     * failures.
      */
     private void execute(Action action) {
 
