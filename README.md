@@ -1,250 +1,197 @@
-# FileProcessingBenchmark
+# File Processing Benchmark
 
-> **Dataset download:** [Download the benchmark dataset from Google Drive](https://drive.google.com/drive/folders/1CitGNiKONyHHqsAiahMkCNxHqmnRgFhu?usp=sharing). Download the files and place exactly 10 regular files directly inside the `dataset/` directory before running the application. The program does not download the dataset automatically.
+A Java console application that compares sequential and multithreaded processing of a fixed dataset. It measures text statistics and SHA-256 hashing, validates that parallel results match sequential results, and reports execution times and speedups.
 
-A Java console application that benchmarks sequential and multithreaded file processing. The project processes exactly ten files in a dataset directory, compares line/word/character statistics, computes SHA-256 hashes, and measures execution time and speedup across several thread configurations.
+> **Dataset required:** [Download the benchmark dataset](https://drive.google.com/drive/folders/1CitGNiKONyHHqsAiahMkCNxHqmnRgFhu?usp=sharing). Place exactly **10 regular files directly inside `dataset/`** (or the directory you pass to the program). The application does not download the data automatically.
 
-## Project Overview
+## Table of Contents
 
-`FileProcessingBenchmark` is a Maven-based Java application built for performance analysis. It reads regular files from a dataset directory and provides four benchmark experiments:
+- [Overview](#overview)
+- [Benchmark Experiments](#benchmark-experiments)
+- [Technologies](#technologies)
+- [Project Structure](#project-structure)
+- [Instructions to Run the Program](#instructions-to-run-the-program)
+- [Screenshots of Program Execution](#screenshots-of-program-execution)
+- [Sample Results](#sample-results)
+- [Benchmark Methodology](#benchmark-methodology)
 
-- sequential line, word, and character counting;
-- multithreaded file statistics, with one worker thread per file;
-- sequential and multithreaded SHA-256 hashing; and
-- SHA-256 scalability testing with fixed thread pools of 1, 2, 4, 8, and 16 threads.
+## Overview
 
-The application validates every benchmarked result by comparing the warm-up and measured runs, as well as comparing the final sequential and multithreaded output. It is not a general-purpose file-processing library; it is designed for controlled benchmarks using exactly ten input files.
+The project demonstrates file I/O, Java concurrency, and repeatable performance measurement. It streams input files rather than loading them entirely into memory. Each experiment performs one warm-up run followed by five measured trials; the warm-up is excluded from reported statistics.
 
-## Project Objectives
+The program checks that results remain consistent across trials and verifies that sequential and multithreaded processing produce identical statistics or hashes. It is intended as a controlled benchmark, not a general-purpose file-processing library.
 
-- Compare sequential and concurrent file-processing performance.
-- Demonstrate thread creation, joining, `ExecutorService`, and concurrent result collection.
-- Measure execution time using `System.nanoTime()` for monotonic timing.
-- Use one warm-up run followed by five measured trials for each experiment.
-- Calculate average, median, minimum, maximum, and speedup values.
-- Verify that parallel processing produces the same statistics and hashes as sequential processing.
-- Compare SHA-256 scalability for fixed pool sizes from one through sixteen threads.
+## Benchmark Experiments
 
-## Technologies and Tools Used
+| Part | Experiment | Description |
+| --- | --- | --- |
+| **A** | Sequential text statistics | Counts lines, words, and characters in each file using one thread. |
+| **B** | Multithreaded text statistics | Processes files concurrently with one worker thread per file; validates totals against Part A. |
+| **C** | SHA-256 comparison | Compares sequential hashing with one hashing thread per file and validates all hashes. |
+| **D** | SHA-256 scalability | Measures fixed thread pools of 1, 2, 4, 8, and 16 threads. |
 
-- **Java 25** — configured through Maven's `maven.compiler.release` property.
-- **Apache Maven** — project building and dependency-free JAR packaging.
-- **Java I/O and NIO** — `Files`, `Paths`, `BufferedReader`, and `BufferedInputStream`.
-- **Java Concurrency** — `Thread`, `join()`, `ConcurrentHashMap`, `ExecutorService`, and `Future`.
-- **Java Cryptography** — `MessageDigest` with the `SHA-256` algorithm.
-- **Java Time API** — `System.nanoTime()` and `Instant`.
-- **Console I/O** — `Scanner` and formatted `System.out` output.
+Part B runs Part A first when needed to establish its speedup baseline. The interactive menu also offers an option to run all experiments.
 
-No third-party runtime dependencies are declared in `pom.xml`.
+## Technologies
+
+- **Java 25** (Maven compiler release: 25)
+- **Apache Maven** for building and running
+- Java I/O/NIO, `ExecutorService`, `Future`, `ConcurrentHashMap`, and `MessageDigest`
+- No third-party runtime dependencies are declared in `pom.xml`
 
 ## Project Structure
 
 ```text
 FileProcessingBenchmark/
 ├── pom.xml
-├── .gitignore
-├── src/
-│   └── main/
-│       └── java/
-│           └── com/mycompany/fileprocessingbenchmark/
-│               ├── FileProcessingBenchmark.java  # Console entry point and menu
-│               ├── BenchmarkRunner.java           # Warm-up and five-trial runner
-│               ├── BenchmarkSummary.java          # Trial statistics and reporting
-│               ├── ProcessingResult.java          # Run data, timing, totals, and speedup
-│               ├── FileStatistics.java            # Per-file text statistics
-│               ├── PartA_Sequential.java          # Sequential statistics benchmark
-│               ├── PartB_Multithreaded.java       # One-thread-per-file benchmark
-│               ├── PartC_SHA256.java              # Sequential vs. parallel SHA-256
-│               ├── PartD_Scalability.java         # Fixed-size thread pool experiment
-│               └── SystemInfo.java                # Windows system and JVM information
-└── target/
-    ├── FileProcessingBenchmark-1.0-SNAPSHOT.jar
-    └── classes/
+├── Report.pdf
+├── screenshot/                 # Execution screenshots and report charts
+├── src/main/java/com/mycompany/fileprocessingbenchmark/
+│   ├── FileProcessingBenchmark.java  # Console entry point and menu
+│   ├── BenchmarkRunner.java          # Warm-up and measured trials
+│   ├── BenchmarkSummary.java         # Timing statistics and reporting
+│   ├── ProcessingResult.java         # Run results and speedup
+│   ├── FileStatistics.java           # Per-file text statistics
+│   ├── PartA_Sequential.java         # Sequential text processing
+│   ├── PartB_Multithreaded.java      # One worker per file
+│   ├── PartC_SHA256.java             # Sequential and parallel hashing
+│   ├── PartD_Scalability.java        # Fixed-pool scalability experiment
+│   └── SystemInfo.java               # System and JVM information
+└── dataset/                    # Local input data; excluded from Git
 ```
 
-The `dataset/` directory is excluded through `.gitignore` and must be supplied by the user or created locally.
-
-## Main Features and Functionality
-
-### Interactive Console Menu
-
-The main class loads a dataset directory from the first command-line argument or uses `dataset` by default. It lists regular files, sorts them by path, and requires exactly ten files.
-
-The menu provides:
-
-1. Part A — sequential text processing.
-2. Part B — multithreaded text processing.
-3. Part C — sequential and multithreaded SHA-256 hashing.
-4. Part D — SHA-256 scalability at 1, 2, 4, 8, and 16 threads.
-5. Run all experiments.
-6. Exit.
-
-Running Part B on its own automatically runs Part A first because Part B uses the Part A average as its speedup baseline.
-
-### Text Statistics
-
-`FileStatistics.fromFile()` processes files through a UTF-8 `BufferedReader` and a 64 KB character buffer. In one pass, it counts:
-
-- lines, with a final line counted when it has no trailing newline;
-- words, defined as maximal sequences of non-whitespace characters; and
-- characters, including line-break characters.
-
-The implementation streams input instead of loading the complete file into memory.
-
-### Sequential and Multithreaded Processing
-
-**Part A** processes all ten files in the caller thread and establishes the baseline.
-
-**Part B** creates exactly one `Thread` for each file. It uses separate `ConcurrentHashMap` entries for results and I/O failures, joins every worker, and reassembles results in sorted dataset order. It verifies identical totals and per-file statistics against Part A.
-
-### SHA-256 Processing
-
-`PartC_SHA256.computeSha256()` streams each file through a 64 KB `BufferedInputStream`, creates a separate `MessageDigest` instance for each call, and returns lowercase hexadecimal output.
-
-Part C runs:
-
-- a sequential SHA-256 implementation; and
-- a multithreaded implementation with one hash thread per file.
-
-The hashes are compared for every run and printed file by file.
-
-### Scalability Experiment
-
-Part D reuses `computeSha256()` and submits one hashing task per file to fixed thread pools. It measures 1, 2, 4, 8, and 16 threads, verifies identical hashes, and compares all averages against the 1-thread Part D configuration.
-
-### Benchmark Measurement
-
-`BenchmarkRunner` applies the same procedure to every experiment:
-
-1. one warm-up run, excluded from statistics; and
-2. five measured trials.
-
-`BenchmarkSummary` calculates the average, median, minimum, and maximum from trial execution times and reports the warm-up separately. It also rejects inconsistent output between runs.
-
-## How the Project Works
-
-```text
-main()
-  -> load and validate dataset directory
-  -> collect exactly 10 regular files
-  -> display menu
-  -> execute selected benchmark
-       -> one warm-up run
-       -> five measured trials
-       -> verify consistency
-       -> calculate statistics and speedup
-       -> print console report
-```
-
-Timing is based on `System.nanoTime()` differences and converted to milliseconds. Wall-clock `Instant` values are stored separately and used only for readable timestamps.
-
-Speedup is calculated as:
-
-```text
-speedup = baseline average time / experiment average time
-```
-
-A value above `1.00` means the compared experiment averaged faster than its selected baseline.
-
-## How to Install and Run the Project
+## Instructions to Run the Program
 
 ### Requirements
 
 - JDK 25
 - Apache Maven
-- Exactly ten regular files inside the selected dataset directory
-- A terminal with interactive input
+- Exactly 10 input files in the dataset directory
+- A terminal that supports interactive input
 
-On Windows, `SystemInfo` additionally uses `wmic` commands for hardware details. The benchmark itself is console-based and is not currently Windows-specific in its file-processing logic.
-
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/baselshab/FileProcessingBenchmark.git
 cd FileProcessingBenchmark
 ```
 
-### 2. Download and Prepare the Dataset
+### 2. Prepare the dataset
 
-Download the dataset from [the Google Drive folder](https://drive.google.com/drive/folders/1CitGNiKONyHHqsAiahMkCNxHqmnRgFhu?usp=sharing). Create the default `dataset/` directory if needed, then extract or copy exactly ten regular files directly into it:
+Download the files from the [dataset folder](https://drive.google.com/drive/folders/1CitGNiKONyHHqsAiahMkCNxHqmnRgFhu?usp=sharing) and put exactly 10 regular files directly in the default `dataset/` directory:
 
 ```bash
 mkdir -p dataset
+# Copy or extract the 10 dataset files directly into dataset/
 ```
 
-The application does not fetch files from Google Drive itself. The `.gitignore` file ignores `/dataset/`, so the data remains local and is not committed to the repository.
+The `/dataset/` directory is ignored by Git, so the input files stay local and are not committed.
 
-### 3. Build the Project
+### 3. Build the project
 
 ```bash
 mvn clean package
 ```
 
-This generates:
+### 4. Start the program
 
-```text
-target/FileProcessingBenchmark-1.0-SNAPSHOT.jar
-```
-
-### 4. Run the Application
-
-Use the default `dataset` directory:
+Use the default `dataset/` folder:
 
 ```bash
 mvn exec:java
 ```
 
-Or run with an explicit dataset path:
+Or provide a different dataset directory:
 
 ```bash
 mvn exec:java -Dexec.args="/path/to/dataset"
 ```
 
-The executable JAR can also be run directly if the Java 25 runtime is available:
+On Windows, for example:
 
-```bash
-java -jar target/FileProcessingBenchmark-1.0-SNAPSHOT.jar
-
-java -jar target/FileProcessingBenchmark-1.0-SNAPSHOT.jar /path/to/dataset
+```powershell
+mvn exec:java "-Dexec.args=C:\\path\\to\\dataset"
 ```
 
-After startup, enter a menu option from `0` to `5`.
+When the menu appears, enter an option:
 
-### Optional System Information
-
-The `SystemInfo` class has a separate `main` method and can print operating system, JVM, memory, processor, and storage information:
-
-```bash
-java -cp target/classes com.mycompany.fileprocessingbenchmark.SystemInfo
+```text
+1  Run Part A - Sequential Processing
+2  Run Part B - Multithreaded Processing
+3  Run Part C - SHA-256 Comparison
+4  Run Part D - Scalability Experiment
+5  Run All Experiments
+0  Exit
 ```
 
-## Performance Results
+The program reads the dataset path from the first command-line argument; if omitted, it uses `dataset`. Run it from the project root when using the default folder. The Maven JAR is not configured as an executable JAR, so launch the application with `mvn exec:java` as shown above.
 
-The repository does not include a committed dataset or a recorded benchmark-results table. Consequently, no stable numerical performance results are available for this README. Runtime results depend on:
+## Screenshots of Program Execution
 
-- CPU core count and processor availability;
-- available JVM memory;
-- file size and content;
-- operating-system and JVM caching;
-- storage speed; and
-- concurrent workload scheduling.
+The following screenshots show measured output from the program. Select a section to expand it.
 
-The program prints average, median, minimum, maximum, and speedup values at runtime. It explicitly excludes the warm-up run and performs five measured trials per benchmark configuration.
+<details>
+<summary>Part A — Sequential text processing</summary>
 
-The code also explains that the warm-up run fills the operating-system cache and that subsequent measured file reads may be more memory-cache-bound than cold disk reads.
+![Part A sequential benchmark output](screenshot/A.png)
 
-## Future Improvements
+</details>
 
-The current source does not implement these features, but suitable improvements could include:
+<details>
+<summary>Part B — Multithreaded text processing</summary>
 
-- support a configurable number of files instead of the fixed ten-file requirement;
-- add command-line options for trial count, warm-up count, and thread counts;
-- export benchmark reports to CSV or JSON;
-- support additional hash algorithms;
-- improve cross-platform system information instead of relying on Windows `wmic`;
-- add automated unit and integration tests;
-- add JUnit dependencies and Maven test configuration;
-- provide batch/non-interactive benchmark execution;
-- add a configurable pool for Part B rather than creating one thread per file;
-- include an optional dataset generator; and
-- add result visualization or repeatable result comparison across machines.
+![Part B multithreaded benchmark output and validation](screenshot/B.png)
+
+</details>
+
+<details>
+<summary>Part C — Sequential and multithreaded SHA-256</summary>
+
+![Part C sequential SHA-256 benchmark output](screenshot/C1-1.png)
+
+![Part C multithreaded SHA-256 output and validation](screenshot/C2-1.png)
+
+</details>
+
+<details>
+<summary>Part D — Thread-pool scalability</summary>
+
+![Part D timing and speedup comparison for each thread-pool size](screenshot/D-1.png)
+
+</details>
+
+Additional result charts are available in [`screenshot/`](screenshot/), including [Part A vs. Part B](screenshot/fig1_partA_vs_partB.png), [Part C SHA-256](screenshot/fig2_partC_sha256.png), and Part D execution-time, speedup, and efficiency plots.
+
+## Sample Results
+
+The project report records the following averages for one run. Times are in milliseconds; the warm-up is excluded and each average uses five measured trials.
+
+| Experiment | Average time | Speedup |
+| --- | ---: | ---: |
+| Part A — sequential text statistics | 1,446.202 ms | 1.00x (baseline) |
+| Part B — multithreaded text statistics (10 threads) | 241.855 ms | 5.98x vs. Part A |
+| Part C — sequential SHA-256 | 1,711.446 ms | 1.00x (baseline) |
+| Part C — multithreaded SHA-256 (10 threads) | 291.889 ms | 5.86x vs. sequential |
+
+Part D scalability results from the same report:
+
+| Pool size | Average time | Speedup vs. 1 thread |
+| ---: | ---: | ---: |
+| 1 | 1,714.896 ms | 1.00x |
+| 2 | 863.896 ms | 1.99x |
+| 4 | 514.640 ms | 3.33x |
+| 8 | 400.544 ms | 4.28x |
+| 16 | 301.304 ms | 5.69x |
+
+These are example results from the recorded environment, not guaranteed performance. Results vary with CPU, storage, operating system, JVM, file sizes, and system load. Since the benchmark processes 10 files, a pool larger than 10 workers cannot run more than 10 hashing tasks simultaneously.
+
+## Benchmark Methodology
+
+- One warm-up run is performed for each configuration and excluded from the statistics.
+- Five measured trials are used to calculate average, median, minimum, and maximum execution times.
+- Elapsed time is measured with `System.nanoTime()`; readable timestamps are reported separately.
+- Speedup is calculated as `baseline average time / experiment average time`.
+- The operating system may cache files after the first read, so later trials can be faster and may be memory-cache-bound rather than cold-disk measurements.
+- Part A and Part B compare line, word, and character totals. Part C and Part D verify hashes across configurations.
+
+See [`Report.pdf`](Report.pdf) for the full project report and [`screenshot/`](screenshot/) for execution captures and plots.
